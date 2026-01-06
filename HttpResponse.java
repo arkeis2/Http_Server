@@ -18,7 +18,7 @@ public class HttpResponse {
   }
 
   public String getReason() {
-    return this.reason;
+    return statusString.get(statusCode);
   }
 
   public int getStatusCode() {
