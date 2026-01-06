@@ -20,39 +20,37 @@ public class Server {
     return new ServerSocket(portNumber);
   }
 
-  public void listen() throws IOException, ProtocolException {
-    Socket socketCo = this.socket.accept();
-    // fill in request fields
-    BufferedReader in = new BufferedReader(new InputStreamReader(socketCo.getInputStream()));
-    HttpRequest request = new HttpRequest();
-    parseRequest(in, request);
+  public void listen() throws IOException{
+    try (Socket socketCo = this.socket.accept()) {
+      // fill in request fields
+      BufferedReader in = new BufferedReader(new InputStreamReader(socketCo.getInputStream()));
+      HttpRequest request = new HttpRequest();
+      parseRequest(in, request);
 
-    HttpResponse response = Route.handle(request);
-    writeResponse(socketCo, response);
-    socketCo.close();
-    in.close();
+      HttpResponse response = Route.handle(request);
+      writeResponse(socketCo, response);
+    }
   }
 
   void writeResponse(Socket client, HttpResponse response) throws IOException {
     // write response to client from HttpResponse object
  
     // setup
-    OutputStream out = client.getOutputStream();
+    try (OutputStream out = client.getOutputStream()) {
 
-    int statusCode = response.getStatusCode();
-    // write status line from status code, using the static map from HttpResponse
-    String statusLine = "HTTP/1.1 " + statusCode + " " + HttpResponse.statusString.get(statusCode) + "\r\n";
-    out.write(statusLine.getBytes(StandardCharsets.UTF_8)); 
-    
-    for (var entry: response.getHeaders().entrySet()) {
-      String header = entry.getKey() + ": " + entry.getValue() + "\r\n";
-      out.write(header.getBytes(StandardCharsets.UTF_8));
+      int statusCode = response.getStatusCode();
+      // write status line from status code, using the static map from HttpResponse
+      String statusLine = "HTTP/1.1 " + statusCode + " " + HttpResponse.statusString.get(statusCode) + "\r\n";
+      out.write(statusLine.getBytes(StandardCharsets.UTF_8)); 
+      
+      for (var entry: response.getHeaders().entrySet()) {
+        String header = entry.getKey() + ": " + entry.getValue() + "\r\n";
+        out.write(header.getBytes(StandardCharsets.UTF_8));
+      }
+
+      out.write("\r\n".getBytes(StandardCharsets.UTF_8)); // End of headers
+      out.write(response.getBody());
     }
-
-    out.write("\r\n".getBytes(StandardCharsets.UTF_8)); // End of headers
-    out.write(response.getBody());
-    out.flush();
-    out.close();
   } 
 
   public void  parseRequest(BufferedReader in, HttpRequest request) throws IOException, ProtocolException {
