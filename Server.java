@@ -27,7 +27,7 @@ public class Server {
     HttpRequest request = new HttpRequest();
     parseRequest(in, request);
 
-    HttpResponse response = createResponse(socketCo);
+    HttpResponse response = Route.handle(request);
     writeResponse(socketCo, response);
     socketCo.close();
     in.close();
@@ -35,11 +35,12 @@ public class Server {
 
   void writeResponse(Socket client, HttpResponse response) throws IOException {
     // write response to client from HttpResponse object
-    //
+ 
     // setup
     OutputStream out = client.getOutputStream();
-    // write status line
+
     int statusCode = response.getStatusCode();
+    // write status line from status code, using the static map from HttpResponse
     String statusLine = "HTTP/1.1 " + statusCode + " " + HttpResponse.statusString.get(statusCode) + "\r\n";
     out.write(statusLine.getBytes(StandardCharsets.UTF_8)); 
     
@@ -47,33 +48,12 @@ public class Server {
       String header = entry.getKey() + ": " + entry.getValue() + "\r\n";
       out.write(header.getBytes(StandardCharsets.UTF_8));
     }
+
     out.write("\r\n".getBytes(StandardCharsets.UTF_8)); // End of headers
-
-   out.write(response.body);
-   out.flush();
-   out.close();
+    out.write(response.getBody());
+    out.flush();
+    out.close();
   } 
-
-
-  private HttpResponse createResponse(Socket socketCo) throws IOException {
-    // create response to be sent
-    HttpResponse response = new HttpResponse();
-    // headers += "HTTP/1.1 200 OK\n";
-    response.setStatusCode(200);
-    response.setHeader("Content-Type", "text/plain");
-
-    response.setReason("OK\n");
-    
-    // setting body
-    String body = "Hello, World!\n";
-    byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
-    // setting content-lenght header
-    response.setHeader("Content-Length", Integer.toString(bodyBytes.length));
-    // headers += "\r\n"; // End of headers
-    response.setBody(bodyBytes);
-    return response;
-
-  }
 
   public void  parseRequest(BufferedReader in, HttpRequest request) throws IOException, ProtocolException {
     String inputLine;
